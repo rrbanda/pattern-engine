@@ -1,4 +1,4 @@
-# Pattern Engine - Pure Neo4j Graph-Powered Payment Automation
+# Pattern Engine 
 
 A LangGraph-based agentic system that learns payment automation patterns from a Neo4j graph database and applies them autonomously to reduce manual intervention.
 
