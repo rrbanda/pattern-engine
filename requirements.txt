@@ -28,6 +28,13 @@ rich>=13.0.0
 # HTTP client
 httpx>=0.25.0
 
+# Neo4j Graph Database
+neo4j>=5.13.0
+
+# Model Context Protocol (MCP)
+mcp>=1.0.0
+langchain-mcp-adapters>=0.1.0
+
 # Testing (optional for container)
 pytest>=7.0.0
 pytest-asyncio>=0.21.0
