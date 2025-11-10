@@ -1,0 +1,66 @@
+# Container ignore file - exclude unnecessary files from container build
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+*.egg-info/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Documentation (not needed in runtime container)
+*.md
+docs/
+ARCHITECTURE.md
+API_USAGE.md
+QUICKSTART.md
+
+# Development files
+.env
+.env.*
+*.log
+
+# Generated data (will be mounted as volumes)
+data/*.csv
+data/patterns/*.json
+outputs/
+logs/
+
+# Testing
+tests/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Build artifacts
+dist/
+build/
+*.egg
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+
+# Container files (don't need in the image)
+Containerfile
+docker-compose.yml
+.dockerignore
+

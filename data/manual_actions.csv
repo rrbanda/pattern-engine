@@ -1,0 +1,72 @@
+action_id,payment_id,action_type,action_details,reason,outcome,operator,timestamp,time_spent_minutes
+ACT-00001,PAY-00001,REJECT,Rejected as duplicate,Same amount and destination within 24 hours,SUCCESS,Charlie,2025-11-05T18:35:56.188272,11
+ACT-00002,PAY-00002,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Charlie,2025-10-01T19:21:56.188272,10
+ACT-00003,PAY-00004,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Henry,2025-10-13T16:19:56.188272,8
+ACT-00004,PAY-00005,REPAIR,Added beneficiary bank SWIFT code,Missing required SWIFT code for international transfer,SUCCESS,Grace,2025-08-16T10:30:56.188272,5
+ACT-00005,PAY-00009,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,FAILED,Frank,2025-09-08T14:24:56.188272,7
+ACT-00006,PAY-00013,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Charlie,2025-08-19T12:12:56.188272,4
+ACT-00007,PAY-00016,REJECT,Rejected as duplicate,Same amount and destination within 24 hours,SUCCESS,Bob,2025-10-14T09:56:56.188272,8
+ACT-00008,PAY-00019,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Charlie,2025-09-19T14:54:56.188272,9
+ACT-00009,PAY-00022,REPAIR,Corrected destination account number,Account number had invalid check digit,SUCCESS,Diana,2025-10-15T19:05:56.188272,7
+ACT-00010,PAY-00026,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Henry,2025-09-28T18:49:56.188272,4
+ACT-00011,PAY-00032,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Diana,2025-09-15T13:30:56.188272,12
+ACT-00012,PAY-00036,REJECT,Rejected as duplicate,Same amount and destination within 24 hours,SUCCESS,Bob,2025-08-14T09:05:56.188272,13
+ACT-00013,PAY-00040,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Frank,2025-09-24T18:09:56.188272,6
+ACT-00014,PAY-00042,REPAIR,Updated with current exchange rate,"Currency pair not in cache, manually sourced rate",SUCCESS,Alice,2025-10-10T09:37:56.188272,12
+ACT-00015,PAY-00043,REPAIR,Corrected destination account number,Account number had invalid check digit,SUCCESS,Alice,2025-08-17T14:46:56.188272,10
+ACT-00016,PAY-00046,APPROVE,Reviewed and approved after compliance check,High value transaction to new counterparty,SUCCESS,Bob,2025-09-18T13:06:56.188272,12
+ACT-00017,PAY-00047,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Frank,2025-10-23T19:22:56.188272,3
+ACT-00018,PAY-00055,APPROVE,Reviewed and approved after compliance check,High value transaction to new counterparty,SUCCESS,Eve,2025-10-05T13:51:56.188272,11
+ACT-00019,PAY-00056,APPROVE,"Manual screening confirmed - no match, approved",Name similarity to sanctioned entity - false positive,SUCCESS,Charlie,2025-11-07T09:14:56.188272,5
+ACT-00020,PAY-00061,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Frank,2025-10-31T17:44:56.188272,3
+ACT-00021,PAY-00063,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Charlie,2025-11-07T14:13:56.188272,12
+ACT-00022,PAY-00064,APPROVE,Reviewed and approved after compliance check,High value transaction to new counterparty,SUCCESS,Henry,2025-08-15T08:44:56.188272,12
+ACT-00023,PAY-00070,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,FAILED,Diana,2025-08-20T13:26:56.188272,4
+ACT-00024,PAY-00071,RETRY,Retried payment after gateway recovery,Gateway was temporarily unavailable,SUCCESS,Alice,2025-09-06T10:25:56.188272,9
+ACT-00025,PAY-00072,REJECT,Rejected as duplicate,Same amount and destination within 24 hours,SUCCESS,Diana,2025-10-01T13:08:56.188272,13
+ACT-00026,PAY-00073,REPAIR,Updated with current exchange rate,"Currency pair not in cache, manually sourced rate",FAILED,Eve,2025-11-06T10:25:56.188272,4
+ACT-00027,PAY-00075,RETRY,Retried during destination bank business hours,Payment attempted outside business hours,SUCCESS,Diana,2025-08-21T17:18:56.188272,9
+ACT-00028,PAY-00076,RETRY,Retried payment after gateway recovery,Gateway was temporarily unavailable,SUCCESS,Diana,2025-11-02T09:23:56.188272,7
+ACT-00029,PAY-00078,REPAIR,Updated with current exchange rate,"Currency pair not in cache, manually sourced rate",SUCCESS,Eve,2025-09-07T15:19:56.188272,10
+ACT-00030,PAY-00080,REPAIR,Updated with current exchange rate,"Currency pair not in cache, manually sourced rate",SUCCESS,Diana,2025-08-25T15:18:56.188272,5
+ACT-00031,PAY-00081,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Bob,2025-09-07T14:21:56.188272,11
+ACT-00032,PAY-00083,RETRY,Retried during destination bank business hours,Payment attempted outside business hours,SUCCESS,Henry,2025-10-10T12:09:56.188272,9
+ACT-00033,PAY-00091,APPROVE,"Manual screening confirmed - no match, approved",Name similarity to sanctioned entity - false positive,SUCCESS,Alice,2025-09-22T12:05:56.188272,6
+ACT-00034,PAY-00096,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Grace,2025-09-30T17:21:56.188272,8
+ACT-00035,PAY-00097,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Bob,2025-10-24T11:03:56.188272,9
+ACT-00036,PAY-00102,REJECT,Rejected as duplicate,Same amount and destination within 24 hours,SUCCESS,Grace,2025-10-27T10:38:56.188272,9
+ACT-00037,PAY-00105,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,SUCCESS,Alice,2025-10-26T09:44:56.188272,4
+ACT-00038,PAY-00108,REPAIR,Added beneficiary bank SWIFT code,Missing required SWIFT code for international transfer,SUCCESS,Frank,2025-10-29T16:54:56.188272,12
+ACT-00039,PAY-00109,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Diana,2025-09-08T09:28:56.188272,6
+ACT-00040,PAY-00112,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Charlie,2025-10-10T17:09:56.188272,3
+ACT-00041,PAY-00116,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Henry,2025-11-01T10:26:56.188272,7
+ACT-00042,PAY-00117,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Bob,2025-08-12T16:25:56.188272,11
+ACT-00043,PAY-00118,RETRY,Retried during destination bank business hours,Payment attempted outside business hours,SUCCESS,Charlie,2025-08-21T09:00:56.188272,9
+ACT-00044,PAY-00120,APPROVE,Reviewed and approved after compliance check,High value transaction to new counterparty,SUCCESS,Diana,2025-08-29T12:50:56.188272,10
+ACT-00045,PAY-00132,REPAIR,Corrected destination account number,Account number had invalid check digit,FAILED,Grace,2025-10-29T13:00:56.188272,14
+ACT-00046,PAY-00134,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Henry,2025-10-25T17:34:56.188272,4
+ACT-00047,PAY-00135,APPROVE,"Manual screening confirmed - no match, approved",Name similarity to sanctioned entity - false positive,SUCCESS,Eve,2025-11-03T13:20:56.188272,7
+ACT-00048,PAY-00139,REPAIR,Corrected destination account number,Account number had invalid check digit,SUCCESS,Diana,2025-10-28T10:25:56.188272,15
+ACT-00049,PAY-00142,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Bob,2025-08-26T14:47:56.188272,12
+ACT-00050,PAY-00147,REJECT,Rejected - requested updated account from customer,Account closed by destination bank,SUCCESS,Grace,2025-09-14T10:10:56.188272,11
+ACT-00051,PAY-00150,RETRY,Retried during destination bank business hours,Payment attempted outside business hours,SUCCESS,Diana,2025-10-05T10:18:56.188272,13
+ACT-00052,PAY-00157,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,SUCCESS,Alice,2025-08-12T09:29:56.188272,8
+ACT-00053,PAY-00159,APPROVE,Reviewed and approved after compliance check,High value transaction to new counterparty,SUCCESS,Bob,2025-08-16T19:33:56.188272,6
+ACT-00054,PAY-00160,RETRY,Retried payment after gateway recovery,Gateway was temporarily unavailable,SUCCESS,Bob,2025-10-07T10:47:56.188272,13
+ACT-00055,PAY-00163,APPROVE,"Manual screening confirmed - no match, approved",Name similarity to sanctioned entity - false positive,SUCCESS,Henry,2025-10-28T11:12:56.188272,11
+ACT-00056,PAY-00164,RETRY,Retried payment after gateway recovery,Gateway was temporarily unavailable,SUCCESS,Frank,2025-10-14T10:22:56.188272,3
+ACT-00057,PAY-00165,RETRY,Retried payment after gateway recovery,Gateway was temporarily unavailable,SUCCESS,Charlie,2025-08-25T10:33:56.188272,9
+ACT-00058,PAY-00166,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Grace,2025-09-06T10:08:56.188272,12
+ACT-00059,PAY-00168,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,SUCCESS,Henry,2025-10-02T17:11:56.188272,9
+ACT-00060,PAY-00170,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Grace,2025-08-16T13:53:56.188272,6
+ACT-00061,PAY-00171,REPAIR,Corrected destination account number,Account number had invalid check digit,SUCCESS,Frank,2025-08-29T16:26:56.188272,7
+ACT-00062,PAY-00177,REJECT,Rejected - requested updated account from customer,Account closed by destination bank,SUCCESS,Henry,2025-11-01T12:14:56.188272,15
+ACT-00063,PAY-00179,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Diana,2025-09-24T12:31:56.188272,12
+ACT-00064,PAY-00180,APPROVE,Elevated approval for limit override,Legitimate high-value business transaction,SUCCESS,Henry,2025-11-02T14:47:56.188272,13
+ACT-00065,PAY-00183,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Henry,2025-10-01T13:26:56.188272,4
+ACT-00066,PAY-00184,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Grace,2025-08-29T16:05:56.188272,9
+ACT-00067,PAY-00186,REPAIR,Reformatted payment to destination bank requirements,Destination required ISO20022 format,SUCCESS,Frank,2025-09-14T16:25:56.188272,6
+ACT-00068,PAY-00187,RETRY,Delayed payment until funds available,Waiting for incoming transfer to clear,SUCCESS,Eve,2025-10-17T18:58:56.188272,15
+ACT-00069,PAY-00189,REROUTE,Routed via correspondent bank,Direct routing path unavailable for destination country,SUCCESS,Alice,2025-08-17T13:18:56.188272,5
+ACT-00070,PAY-00194,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Eve,2025-09-12T09:37:56.188272,7
+ACT-00071,PAY-00198,APPROVE,Verified with customer and approved,Unusual transaction pattern - customer confirmed legitimate,SUCCESS,Eve,2025-09-27T18:44:56.188272,12
