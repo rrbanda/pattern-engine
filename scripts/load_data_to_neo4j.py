@@ -442,7 +442,7 @@ def main():
         # Print statistics
         loader.print_graph_statistics()
         
-        console.print("\n[bold green]✅ Data successfully loaded into Neo4j graph database![/bold green]")
+        console.print("\n[bold green]Data successfully loaded into Neo4j graph database![/bold green]")
         console.print(f"\n[cyan]📍 Connect to Neo4j Browser:[/cyan]")
         console.print(f"   https://payments-db-http-payments.apps.cluster-nngf2.dynamic.redhatworkshops.io")
         console.print(f"   Database: {neo4j_database}")

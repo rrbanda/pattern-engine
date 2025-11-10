@@ -8,14 +8,17 @@ from langgraph.prebuilt import create_react_agent
 
 from ...models.pattern import PatternCondition, PaymentPattern
 from ...models.state import GraphState
-from ...storage.pattern_store import PatternStore
+from ...storage.neo4j_pattern_store import Neo4jPatternStore
 from ...utils.config import get_config, get_learner_llm
 from ...utils.logger import get_logger
 from .tools import (
-    analyze_historical_data_tool,
-    generate_pattern_definition_tool,
+    # Graph-based tools (Pure Neo4j mode)
+    discover_error_resolution_patterns_tool,
+    find_similar_historical_cases_tool,
+    analyze_operator_expertise_tool,
+    get_graph_statistics_tool,
+    # Policy/criteria tools
     get_learning_criteria_tool,
-    group_error_patterns_tool,
     validate_pattern_quality_tool,
 )
 
@@ -23,31 +26,25 @@ logger = get_logger(__name__)
 
 
 def pattern_learner_node(state: GraphState) -> Dict:
-    """Pattern Learner node - discovers patterns from historical data.
+    """Pattern Learner node - discovers patterns from Neo4j graph database.
     
+    Pure Neo4j mode - queries graph directly, no CSV dependency.
     Returns updated state dictionary with next_node for routing.
     """
-    logger.info("🔍 Pattern Learner Agent Starting...")
+    logger.info("🔍 Pattern Learner Agent Starting (Pure Neo4j Mode)...")
     config = get_config()
     
-    # Check if we have data
-    if not state.historical_payments or not state.manual_actions:
-        logger.warning("  ⚠ No historical data available")
-        next_node = "END" if state.mode == "learn" else "pattern_matcher"
-        return {
-            "current_step": "pattern_learner_no_data",
-            "errors": state.errors + ["No historical data available"],
-            "next_node": next_node,
-        }
+    logger.info("  Querying Neo4j graph database for pattern discovery...")
     
-    logger.info(f"  Analyzing {len(state.historical_payments)} payments and {len(state.manual_actions)} actions")
-    
-    # Create ReAct agent with tools (using system prompt from config)
+    # Create ReAct agent with Pure Neo4j tools (using system prompt from config)
     llm = get_learner_llm()
     tools = [
-        analyze_historical_data_tool,
-        group_error_patterns_tool,
-        generate_pattern_definition_tool,
+        # Graph-based discovery tools (Neo4j)
+        get_graph_statistics_tool,          # Get overall graph stats (start here)
+        discover_error_resolution_patterns_tool,  # Find error → action patterns
+        find_similar_historical_cases_tool,  # Find similar successful resolutions
+        analyze_operator_expertise_tool,     # Analyze operator success rates
+        # Policy/criteria tools
         get_learning_criteria_tool,        # Query quality criteria dynamically
         validate_pattern_quality_tool,      # Validate pattern quality
     ]
@@ -60,23 +57,30 @@ def pattern_learner_node(state: GraphState) -> Dict:
         prompt=system_prompt  # System prompt for the agent
     )
     
-    # Prepare context for agent (specific to this invocation)
+    # Prepare context for agent (Pure Neo4j mode)
     agent_input = {
         "messages": [
             {
                 "role": "user",
-                "content": f"""Analyze historical payment data to discover automation patterns.
+                "content": f"""Discover automation patterns from the Neo4j payment graph database.
 
-Dataset Overview:
-- Historical Payments: {len(state.historical_payments)}
-- Manual Actions: {len(state.manual_actions)}
-- Coverage: {len(state.manual_actions)/len(state.historical_payments)*100:.1f}% of payments have manual actions
+Your Mission:
+- Query the graph database to discover reliable error resolution patterns
+- Analyze graph relationships: payments → errors → actions → operators
+- Leverage contextual relationships (countries, payment types, operator expertise)
 
 Requirements:
 - Minimum support: {config.pattern_learning.min_support} cases
 - Minimum success rate: {config.pattern_learning.min_success_rate:.0%}
 
-Use your tools systematically to discover high-confidence automation patterns."""
+Your Approach:
+1. Start with get_graph_statistics_tool to understand the data landscape
+2. Use discover_error_resolution_patterns_tool to find error → action patterns
+3. Validate patterns using validate_pattern_quality_tool
+4. Optionally analyze operator expertise and similar cases for context
+
+The graph database contains rich relational data that reveals patterns invisible in flat files.
+Use your tools strategically to discover high-confidence, high-value automation patterns."""
             }
         ]
     }
@@ -88,11 +92,11 @@ Use your tools systematically to discover high-confidence automation patterns.""
     # Extract patterns from agent's tool calls and reasoning
     patterns = _extract_patterns_from_result(result, state)
     
-    # Save patterns
+    # Save patterns to Neo4j graph
     if patterns:
-        pattern_store = PatternStore()
+        pattern_store = Neo4jPatternStore()
         pattern_store.save_patterns(patterns)
-        logger.info(f"  ✓ Learned and saved {len(patterns)} patterns")
+        logger.info(f"  ✓ Learned and saved {len(patterns)} patterns to Neo4j")
     
     # Determine next node
     if state.mode == "learn":
@@ -114,86 +118,88 @@ Use your tools systematically to discover high-confidence automation patterns.""
 
 
 def _extract_patterns_from_result(result: Dict, state: GraphState) -> List[PaymentPattern]:
-    """Extract patterns from agent result.
+    """Extract patterns from agent result (Pure Neo4j mode).
     
-    Fallback to rule-based pattern extraction if agent doesn't provide clear output.
+    Extracts patterns discovered by the agent using graph tools.
+    Falls back to directly calling discover_error_resolution_patterns_tool if needed.
     """
     patterns = []
     config = get_config()
     learning_config = config.pattern_learning
     
-    # Build action lookup
-    action_by_payment = {action.payment_id: action for action in state.manual_actions}
+    # Try to extract patterns from agent's tool calls
+    # Look for discover_error_resolution_patterns_tool calls in the result
+    discovered_patterns = None
     
-    # Group payments by error patterns
-    error_groups: Dict[str, List] = {}
-    for payment in state.historical_payments:
-        if payment.error_code and payment.payment_id in action_by_payment:
-            action = action_by_payment[payment.payment_id]
-            key = f"{payment.error_code}_{action.action_type}"
-            if key not in error_groups:
-                error_groups[key] = []
-            error_groups[key].append({
-                "payment": payment,
-                "action": action,
-            })
+    if "messages" in result:
+        for msg in result["messages"]:
+            if isinstance(msg, dict) and msg.get("type") == "tool":
+                if msg.get("name") == "discover_error_resolution_patterns_tool":
+                    # Found the tool call, extract content
+                    if "content" in msg:
+                        try:
+                            content = json.loads(msg["content"]) if isinstance(msg["content"], str) else msg["content"]
+                            if "patterns" in content:
+                                discovered_patterns = content["patterns"]
+                                break
+                        except:
+                            pass
     
-    pattern_id = 1
-    for group_key, group_items in error_groups.items():
-        if len(group_items) < learning_config.min_support:
-            continue
-        
-        # Calculate success rate
-        successful = sum(1 for item in group_items if item["action"].outcome == "SUCCESS")
-        success_rate = successful / len(group_items)
-        
-        if success_rate < learning_config.min_success_rate:
-            continue
-        
-        # Get first example to extract error code and action
-        first_item = group_items[0]
-        error_code = first_item["payment"].error_code
-        action_type = first_item["action"].action_type
-        
-        # Use tool to generate pattern definition
-        examples = [
-            {
-                "payment_id": item["payment"].payment_id,
-                "error_message": item["payment"].error_message,
-                "action_details": item["action"].action_details,
-            }
-            for item in group_items[:5]
-        ]
-        
-        pattern_def = generate_pattern_definition_tool.invoke({
-            "error_code": error_code,
-            "action_type": action_type,
-            "examples": json.dumps(examples),
-            "support_count": len(group_items),
-            "success_rate": success_rate,
+    # Fallback: Directly call the graph tool if agent didn't use it properly
+    if not discovered_patterns:
+        logger.info("  Fallback: Directly querying graph for patterns...")
+        tool_result = discover_error_resolution_patterns_tool.invoke({
+            "min_support": learning_config.min_support
         })
+        discovered_patterns = tool_result.get("patterns", [])
+    
+    # Convert graph patterns to PaymentPattern objects
+    pattern_id = 1
+    for graph_pattern in discovered_patterns:
+        error_code = graph_pattern.get("error_code")
+        error_message = graph_pattern.get("error_message", "")
+        action_type = graph_pattern.get("action_type")
+        support_count = graph_pattern.get("support_count", 0)
+        success_rate = graph_pattern.get("success_rate", 1.0)
+        example_payments = graph_pattern.get("example_payments", [])
+        
+        # Build pattern name and description
+        pattern_name = f"{error_code.replace('ERR_', '').replace('_', ' ').title()} - {action_type}"
+        description = f"Automatically {action_type.lower()} payments with {error_code}: {error_message}"
+        
+        # Create pattern conditions
+        conditions = [
+            PatternCondition(
+                field="error_code",
+                operator="equals",
+                value=error_code,
+                description=f"Payment has error code {error_code}"
+            )
+        ]
         
         # Create pattern object
         pattern = PaymentPattern(
             pattern_id=f"PAT-{pattern_id:03d}",
-            pattern_name=pattern_def["name"],
-            description=pattern_def["description"],
-            conditions=[
-                PatternCondition(**cond) for cond in pattern_def["conditions"]
-            ],
-            recommended_action=pattern_def["recommended_action"],
-            action_details=pattern_def["action_details"],
+            pattern_name=pattern_name,
+            description=description,
+            conditions=conditions,
+            recommended_action=action_type,
+            action_details={
+                "action_type": action_type,
+                "error_code": error_code,
+                "source": "neo4j_graph"
+            },
             confidence_score=min(success_rate + learning_config.confidence_boost, 1.0),
-            support_count=pattern_def["support_count"],
-            success_rate=pattern_def["success_rate"],
-            example_payment_ids=[item["payment"].payment_id for item in group_items[:5]],
-            reasoning=pattern_def["reasoning"],
+            support_count=support_count,
+            success_rate=success_rate,
+            example_payment_ids=example_payments[:5],
+            reasoning=f"Pattern discovered from Neo4j graph: {support_count} successful cases with {success_rate:.1%} success rate",
             created_at=datetime.now(),
         )
         
         patterns.append(pattern)
         pattern_id += 1
         
-        logger.info(f"  ✓ Learned pattern: {pattern.pattern_name} (support={len(group_items)}, confidence={pattern.confidence_score:.2f})")
+        logger.info(f"  ✓ Learned pattern: {pattern.pattern_name} (support={support_count}, confidence={pattern.confidence_score:.2f})")
     
     return patterns

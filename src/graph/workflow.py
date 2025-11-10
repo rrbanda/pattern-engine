@@ -59,3 +59,8 @@ def create_workflow() -> StateGraph:
     workflow.add_conditional_edges("action_executor", route_after_executor)
     
     return workflow.compile()
+
+
+# Create the compiled graph instance for LangGraph dev
+# LangGraph dev handles persistence automatically
+app = create_workflow()

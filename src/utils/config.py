@@ -24,13 +24,9 @@ class LLMConfig(BaseModel):
 
 
 class StorageConfig(BaseModel):
-    """Storage paths configuration."""
+    """Storage paths configuration (Pure Neo4j mode - minimal file storage)."""
     model_config = ConfigDict(protected_namespaces=())
     
-    patterns_path: str = "data/patterns/learned_patterns.json"
-    historical_payments_path: str = "data/historical_payments.csv"
-    manual_actions_path: str = "data/manual_actions.csv"
-    new_payments_path: str = "data/new_payments.csv"
     decisions_output_path: str = "outputs/decisions"
     processed_output_path: str = "outputs/processed_payments.json"
 
@@ -78,6 +74,16 @@ class AgentPromptsConfig(BaseModel):
     action_executor: str
 
 
+class Neo4jConfig(BaseModel):
+    """Neo4j graph database configuration."""
+    model_config = ConfigDict(protected_namespaces=())
+    
+    uri: str = "bolt://localhost:7687"
+    username: str = "neo4j"
+    password: str
+    database: str = "neo4j"
+
+
 class AppConfig(BaseModel):
     """Main application configuration."""
     model_config = ConfigDict(protected_namespaces=())
@@ -91,6 +97,7 @@ class AppConfig(BaseModel):
     pattern_matching: PatternMatchingConfig
     simulator: SimulatorConfig
     agent_prompts: AgentPromptsConfig
+    neo4j: Neo4jConfig
     
     @staticmethod
     def _env_override(cfg: "AppConfig") -> "AppConfig":
@@ -109,18 +116,19 @@ class AppConfig(BaseModel):
         if os.getenv("LLM_MAX_TOKENS"):
             cfg.llm.max_tokens = int(os.getenv("LLM_MAX_TOKENS"))
         
-        # Storage paths
-        if os.getenv("PATTERNS_PATH"):
-            cfg.storage.patterns_path = os.getenv("PATTERNS_PATH")
-        if os.getenv("DATA_PATH"):
-            base_path = os.getenv("DATA_PATH")
-            cfg.storage.historical_payments_path = f"{base_path}/historical_payments.csv"
-            cfg.storage.manual_actions_path = f"{base_path}/manual_actions.csv"
-            cfg.storage.new_payments_path = f"{base_path}/new_payments.csv"
+        # Storage paths (Pure Neo4j mode - minimal overrides)
+        # All data is now in Neo4j, only output paths can be overridden
         
         # Pattern matching configuration
         if os.getenv("CONFIDENCE_THRESHOLD"):
             cfg.pattern_matching.confidence_threshold = float(os.getenv("CONFIDENCE_THRESHOLD"))
+        
+        # Neo4j configuration
+        cfg.neo4j.uri = os.getenv("NEO4J_URI", cfg.neo4j.uri)
+        cfg.neo4j.username = os.getenv("NEO4J_USERNAME", cfg.neo4j.username)
+        if os.getenv("NEO4J_PASSWORD"):
+            cfg.neo4j.password = os.getenv("NEO4J_PASSWORD")
+        cfg.neo4j.database = os.getenv("NEO4J_DATABASE", cfg.neo4j.database)
         
         return cfg
     

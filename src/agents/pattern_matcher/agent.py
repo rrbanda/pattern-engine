@@ -8,7 +8,7 @@ from langgraph.prebuilt import create_react_agent
 from ...models.pattern import PatternMatch, PaymentPattern
 from ...models.payment import Payment
 from ...models.state import GraphState
-from ...storage.pattern_store import PatternStore
+from ...storage.neo4j_pattern_store import Neo4jPatternStore
 from ...utils.config import get_config, get_matcher_llm
 from ...utils.logger import get_logger
 from .tools import (
@@ -29,8 +29,8 @@ def pattern_matcher_node(state: GraphState) -> Dict:
     logger.info("🎯 Pattern Matcher Agent Starting...")
     config = get_config()
     
-    # Load patterns
-    pattern_store = PatternStore()
+    # Load patterns from Neo4j
+    pattern_store = Neo4jPatternStore()
     patterns = pattern_store.load_patterns()
     
     if not patterns:

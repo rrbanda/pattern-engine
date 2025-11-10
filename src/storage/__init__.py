@@ -1,6 +1,6 @@
-"""Storage layer for pattern persistence."""
+"""Storage layer for pattern persistence - Pure Neo4j Graph Mode."""
 
-from .pattern_store import PatternStore
+from .neo4j_pattern_store import Neo4jPatternStore
 
-__all__ = ["PatternStore"]
+__all__ = ["Neo4jPatternStore"]
 

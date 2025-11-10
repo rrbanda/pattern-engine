@@ -1,15 +1,22 @@
-"""Tools for Pattern Learner Agent."""
+"""Tools for Pattern Learner Agent - Pure Neo4j Graph Mode."""
 
-from .analyze_historical_data import analyze_historical_data_tool
-from .generate_pattern_definition import generate_pattern_definition_tool
+# Policy/criteria tools
 from .get_learning_criteria import get_learning_criteria_tool, validate_pattern_quality_tool
-from .group_error_patterns import group_error_patterns_tool
+
+# Graph-based Neo4j tools
+from .discover_error_resolution_patterns import discover_error_resolution_patterns_tool
+from .find_similar_cases import find_similar_historical_cases_tool
+from .analyze_operator_expertise import analyze_operator_expertise_tool
+from .get_graph_statistics import get_graph_statistics_tool
 
 __all__ = [
-    "analyze_historical_data_tool",
-    "group_error_patterns_tool",
-    "generate_pattern_definition_tool",
+    # Policy/criteria tools
     "get_learning_criteria_tool",
     "validate_pattern_quality_tool",
+    # Graph-based discovery tools
+    "discover_error_resolution_patterns_tool",
+    "find_similar_historical_cases_tool",
+    "analyze_operator_expertise_tool",
+    "get_graph_statistics_tool",
 ]
 

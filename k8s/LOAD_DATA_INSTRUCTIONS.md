@@ -1,9 +1,8 @@
 # Load Data into Neo4j from OpenShift
 
 ## Problem
-- Neo4j bolt port (7687) is not externally accessible
-- MCP server is configured as READ-ONLY
-- Need to load CSV data into Neo4j graph
+- Neo4j bolt port (7687) is not externally accessible from outside the cluster
+- Need to load CSV data into Neo4j graph from local machine or CI/CD pipeline
 
 ## Solution
 Run a Kubernetes Job **inside the cluster** that has internal bolt access.
@@ -107,24 +106,24 @@ RETURN p, e
 
 ---
 
-## Option 4: Enable MCP Write Access
+## Option 4: Port-Forward for Local Development
 
-Update MCP server deployment to allow writes:
+Use port-forward to load data from your local machine:
 
 ```bash
-# Edit deployment
-oc edit deployment/mcp-payments-business-rules -n payments
+# In one terminal, port-forward Neo4j bolt port
+oc port-forward -n payments svc/payments-db 7687:7687
 
-# Change:
-- name: NEO4J_READ_ONLY
-  value: 'false'  # Was 'true'
-
-# Save and wait for rollout
-oc rollout status deployment/mcp-payments-business-rules -n payments
-
-# Then run:
-python scripts/load_data_via_mcp.py
+# In another terminal, run the data loader
+cd /path/to/pattern-engine
+source venv/bin/activate
+export NEO4J_URI="bolt://localhost:7687"
+export NEO4J_USERNAME="neo4j"
+export NEO4J_PASSWORD="payments123"
+python scripts/load_data_to_neo4j.py
 ```
+
+**Note:** Keep the port-forward running while loading data.
 
 ---
 
@@ -188,11 +187,11 @@ oc logs job/neo4j-data-loader -n payments
 ## Recommended: Option 1 (Kubernetes Job)
 
 This is the cleanest approach for a production demo:
-1. ✅ Runs inside cluster (has bolt access)
-2. ✅ Automated and repeatable
-3. ✅ Logs are captured
-4. ✅ Can be part of CI/CD pipeline
-5. ✅ No manual steps required
+1. Runs inside cluster (has bolt access)
+2. Automated and repeatable
+3. Logs are captured
+4. Can be part of CI/CD pipeline
+5. No manual steps required
 
 Run:
 ```bash

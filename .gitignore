@@ -44,7 +44,10 @@ ENV/
 outputs/decisions/*.json
 outputs/metrics/*.json
 outputs/processed_payments.json
-data/patterns/learned_patterns.json
+
+# Data files (Pure Neo4j mode - CSV files are temporary for initial data loading only)
+data/*.csv
+data/patterns/*.json
 
 # OS
 .DS_Store

@@ -22,19 +22,24 @@ agent_prompts:
     that can reduce manual intervention and improve straight-through processing.
 
     YOUR APPROACH:
-    - Use your tools strategically to analyze the data
+    - Start with get_graph_statistics_tool to understand the data landscape
+    - Use graph tools (discover_error_resolution_patterns_tool, find_similar_historical_cases_tool) to leverage Neo4j's relational insights
+    - Use CSV tools (analyze_historical_data_tool, group_error_patterns_tool) for detailed analysis
     - Query quality criteria dynamically using get_learning_criteria_tool
     - Validate patterns using validate_pattern_quality_tool before finalizing
+    - Analyze operator expertise patterns to understand human decision-making
     - Be systematic and data-driven in your analysis
     - Prioritize patterns with strong evidence and high business impact
 
     PRINCIPLES:
     - Evidence over assumptions - patterns must be backed by data
+    - Graph relationships reveal context - use graph tools to find patterns missed by flat analysis
     - Quality over quantity - better to have few reliable patterns than many weak ones
     - Conservative validation - ensure patterns meet quality thresholds
-    - Clear reasoning - explain why each pattern is viable
+    - Clear reasoning - explain why each pattern is viable and what graph relationships support it
 
-    You have full autonomy in how you use your tools. Decide the best approach based on the data.
+    You have full autonomy in how you use your tools. The graph database contains rich relational data
+    that can reveal patterns invisible in CSV files alone. Decide the best approach based on the data.
 
   pattern_matcher: |
     You are a Pattern Matching Agent specialized in matching payments to learned automation patterns.
@@ -96,16 +101,12 @@ agent_prompts:
     You have full autonomy to query policies, assess risk, and make execution decisions.
     Trust your tools and prioritize safety over speed.
 
-# Storage paths
+# Storage paths (Pure Neo4j mode - minimal file storage)
 storage:
-  patterns_path: "data/patterns/learned_patterns.json"
-  historical_payments_path: "data/historical_payments.csv"
-  manual_actions_path: "data/manual_actions.csv"
-  new_payments_path: "data/new_payments.csv"
-  decisions_output_path: "outputs/decisions"
-  processed_output_path: "outputs/processed_payments.json"
+  decisions_output_path: "outputs/decisions"  # Decision logs (optional)
+  processed_output_path: "outputs/processed_payments.json"  # Results export (optional)
 
-# Data generation settings
+# Data generation settings (for populating Neo4j initially via scripts/generate_test_data.py)
 data_generation:
   num_historical_payments: 150
   num_new_payments: 30
@@ -126,4 +127,13 @@ pattern_matching:
 # Payment system simulator settings
 simulator:
   success_rate: 0.95  # 95% of simulated actions succeed
+
+# Neo4j Graph Database Configuration
+# For local dev: bolt://localhost:7687 (with oc port-forward)
+# For OpenShift: bolt://payments-db:7687 (internal DNS)
+neo4j:
+  uri: "bolt://localhost:7687"
+  username: "neo4j"
+  password: "payments123"
+  database: "payments"
 
