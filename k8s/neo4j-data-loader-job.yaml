@@ -1,0 +1,88 @@
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: neo4j-data-loader
+  namespace: payments
+  labels:
+    app: pattern-engine
+    component: data-loader
+spec:
+  # Keep job history for debugging
+  ttlSecondsAfterFinished: 3600  # Cleanup after 1 hour
+  backoffLimit: 2                 # Retry up to 2 times
+  
+  template:
+    metadata:
+      labels:
+        app: pattern-engine
+        component: data-loader
+    spec:
+      restartPolicy: OnFailure
+      
+      # Use the pattern-engine container image
+      # (You'll need to build and push this first)
+      containers:
+      - name: data-loader
+        image: ghcr.io/rrbanda/pattern-engine:latest  # Update with your image
+        imagePullPolicy: Always
+        
+        command: ["python3"]
+        args: ["scripts/load_data_to_neo4j.py"]
+        
+        env:
+        # Neo4j connection (internal service)
+        - name: NEO4J_URI
+          value: "bolt://payments-db:7687"
+        
+        - name: NEO4J_USERNAME
+          value: "neo4j"
+        
+        - name: NEO4J_PASSWORD
+          value: "payments123"
+        
+        - name: NEO4J_DATABASE
+          value: "payments"
+        
+        # Optional: Override config paths if needed
+        - name: PYTHONUNBUFFERED
+          value: "1"
+        
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+        
+        # Mount CSV data files
+        volumeMounts:
+        - name: data-files
+          mountPath: /app/data
+          readOnly: true
+      
+      volumes:
+      - name: data-files
+        configMap:
+          name: pattern-engine-data
+          optional: true
+---
+# ConfigMap with CSV data (if data files are small enough)
+# Alternative: Use PVC or fetch from S3/Git
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pattern-engine-data
+  namespace: payments
+data:
+  # Note: ConfigMaps have 1MB limit
+  # If CSV files are too large, use a PVC instead
+  README.txt: |
+    This ConfigMap should contain your CSV data files.
+    
+    For production:
+    1. Use a PVC to mount larger data files
+    2. Or fetch from S3/Git during job execution
+    3. Or bake CSV files into the container image
+
