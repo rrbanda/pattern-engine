@@ -7,11 +7,11 @@ A LangGraph-based agentic system that learns payment automation patterns from hi
 The Pattern Engine analyzes historical payment failures and their manual resolutions to discover automatable patterns. It uses three specialized LangGraph ReAct agents to learn, match, and execute automation actions autonomously.
 
 **Key Features:**
-- ✅ **Pure Agentic Architecture** - Every node is an autonomous ReAct agent
-- ✅ **LangGraph 1.0.2** - Latest stable, native conditional routing
-- ✅ **Configuration-Driven** - No hardcoded values (YAML + env overrides)
-- ✅ **Production-Ready** - Containerized, CI/CD, full audit trails
-- ✅ **200+ Payment Dataset** - 11 learned patterns with 35%+ automation rate
+-  **Pure Agentic Architecture** - Every node is an autonomous ReAct agent
+-  **LangGraph 1.0.2** - Latest stable, native conditional routing
+-  **Configuration-Driven** - No hardcoded values (YAML + env overrides)
+-  **Production-Ready** - Containerized, CI/CD, full audit trails
+-  **200+ Payment Dataset** - 11 learned patterns with 35%+ automation rate
 
 ## 🚀 Quick Start
 
@@ -113,9 +113,9 @@ START → Pattern Learner → Pattern Matcher → Action Executor → END
 
 **Successfully Tested:**
 ```
-✅ 200 historical payments
-✅ 71 manual actions analyzed
-✅ 11 patterns discovered:
+ 200 historical payments
+ 71 manual actions analyzed
+ 11 patterns discovered:
    • ERR_DUPLICATE → REJECT (5 cases, 100% confidence)
    • ERR_ROUTING → REROUTE (6 cases, 100% confidence)
    • ERR_FORMAT → REPAIR (8 cases, 100% confidence)
@@ -261,45 +261,147 @@ async for chunk in client.runs.stream(
 ### Access Studio
 Open: **https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024**
 
-### Demo Script (5 minutes)
+### Copy-Paste Demo Prompts (10 minutes)
 
-**1. Pattern Learning (2 min)**
+#### Scenario 1: Pattern Learning (3 min)
+**Copy this into chat:**
 ```
-Type in chat: "Learn patterns from my historical payment data"
-
-Watch:
-- Agent analyzes 200 payments + 71 actions
-- Discovers 11 automation patterns
-- Shows real-time reasoning and tool usage
+I need you to analyze my historical payment data and discover automation patterns. 
+I have 200 historical payments with 71 manual interventions. Please learn patterns 
+that we can use to automate future payments safely.
 ```
 
-**2. Payment Processing (2 min)**
-```
-Type: "Process a payment with ERR_ROUTING error to Germany"
+**What to watch:**
+- Agent calls `analyze_historical_data_tool` to understand the dataset
+- Agent calls `get_learning_criteria_tool` to query quality thresholds
+- Agent groups similar error patterns using `group_error_patterns_tool`
+- Agent validates patterns with `validate_pattern_quality_tool`
+- Agent discovers 11 high-confidence patterns (35.5% automation coverage)
 
-Watch:
-- Pattern Matcher finds matching rule (100% confidence)
-- Action Executor validates and executes REROUTE
-- Returns detailed decision log
+**Expected result:** 11 patterns discovered with 85-100% confidence scores
+
+---
+
+#### Scenario 2: Process Single Payment (2 min)
+**Copy this into chat:**
+```
+I have a failed SWIFT payment that needs processing:
+- Payment ID: PAY-12345
+- Amount: $50,000 USD to Germany
+- Error: "ERR_ROUTING - Unable to determine routing path"
+- Payment Type: SWIFT international wire
+- Counterparty: Acme GmbH (existing customer)
+
+Can you check if this matches any learned patterns and recommend an action?
 ```
 
-**3. Show Impact (1 min)**
-```
-Type: "Show automation metrics"
+**What to watch:**
+- Agent loads 11 learned patterns from storage
+- Agent calls `evaluate_pattern_conditions_tool` for each pattern
+- Agent finds match: "Reroute Payment - REROUTE" (100% confidence)
+- Agent calls `get_matching_thresholds_tool` to verify automation rules
+- Agent calls `should_automate_tool` for final decision
+- Agent proceeds to execution
 
-Results:
-- 11 patterns = 11 automated scenarios
-- 35.5% automation rate (71/200 cases)
-- 5-15 minutes saved per automated payment
-- Estimated: 6-18 hours saved per 200 payments
+**Expected result:** AUTOMATE with REROUTE action via correspondent bank
+
+---
+
+#### Scenario 3: High-Risk Payment (2 min)
+**Copy this into chat:**
+```
+Process this high-value payment:
+- Payment ID: PAY-99999
+- Amount: $500,000 USD to Singapore
+- Error: "ERR_COMPLIANCE - Additional compliance review required"
+- Payment Type: WIRE
+- Counterparty: New customer (first transaction)
+- Risk Level: HIGH VALUE + NEW COUNTERPARTY
+
+Should this be automated or require manual review?
 ```
 
-### Key Demo Messages
-1. **Truly Agentic** - Agents decide autonomously, not hardcoded rules
-2. **Learns Continuously** - Patterns improve as more data is added
-3. **Production-Ready** - Containerized, API-driven, full audit trails
-4. **Saves Time** - 35%+ automation = significant cost reduction
-5. **Safe** - Confidence thresholds prevent risky automation
+**What to watch:**
+- Agent finds pattern match for ERR_COMPLIANCE → APPROVE
+- Agent calls `assess_action_risk_tool` and detects HIGH risk
+- Agent calls `should_automate_tool` with `is_high_value=True`
+- Agent applies extra caution (higher confidence threshold needed)
+- Agent may route to MANUAL REVIEW due to risk factors
+
+**Expected result:** Manual review recommended (demonstrates safety-first approach)
+
+---
+
+#### Scenario 4: Duplicate Payment Detection (2 min)
+**Copy this into chat:**
+```
+Check this payment:
+- Payment ID: PAY-77777
+- Amount: $10,000 USD to UK
+- Error: "ERR_DUPLICATE - Potential duplicate payment detected"
+- Details: Same amount and destination as payment 2 hours ago
+- Payment Type: SWIFT
+
+What action should we take?
+```
+
+**What to watch:**
+- Agent matches to "ERR_DUPLICATE → REJECT" pattern (100% confidence)
+- Agent calls `validate_action_parameters_tool` for safety check
+- Agent validates REJECT action is appropriate
+- Agent executes rejection with clear audit trail
+
+**Expected result:** REJECT automatically (prevents duplicate payment)
+
+---
+
+#### Scenario 5: Query Automation Policies (1 min)
+**Copy this into chat:**
+```
+What are the current automation policies and thresholds you're using to make 
+decisions? Show me the criteria for pattern learning and automation decisions.
+```
+
+**What to watch:**
+- Agent calls `get_learning_criteria_tool`
+- Agent shows: min_support=3, min_success_rate=70%
+- Agent calls `get_matching_thresholds_tool`
+- Agent shows: confidence_threshold=75%, min_success_rate=80%
+- Agent calls `get_execution_policy_tool`
+- Agent explains risk levels and safety principles
+
+**Expected result:** Transparent display of all dynamic policies
+
+---
+
+### 💡 Key Demo Talking Points
+
+**1. Truly Agentic Decision-Making**
+   - Agents query policies dynamically (not hardcoded)
+   - Agents decide when and how to use tools autonomously
+   - Agents reason about risk and make context-aware decisions
+
+**2. Safety-First Approach**
+   - High-value payments get extra scrutiny
+   - Validation is mandatory before any execution
+   - Failed validations route to manual review (not failures, but safety working)
+
+**3. Production Benefits**
+   - 35.5% automation rate = significant time savings
+   - Full audit trails for compliance
+   - Containerized and API-driven for easy deployment
+   - Learns continuously as more data is added
+
+**4. Business Impact**
+   - 11 patterns = 11 automated scenarios (from 200 payments)
+   - 5-15 minutes saved per automated payment
+   - 6-18 hours saved per 200 payments
+   - Estimated 30-40% reduction in manual processing costs
+
+**5. Explainable AI**
+   - Every decision shows reasoning and tool usage
+   - Clear audit trail: "Why did the system do X?"
+   - Transparent confidence scores and risk assessments
 
 ## 📁 Project Structure
 
@@ -561,6 +663,6 @@ MIT License
 
 ---
 
-**System Status: ✅ Production-Ready** | **Demo-Ready: ✅ 9/10** | **Test Coverage: ✅ 35.5%**
+**System Status:  Production-Ready** | **Demo-Ready:  9/10** | **Test Coverage:  35.5%**
 
 For support: Check decision logs in `outputs/decisions/` and agent logs in console.
