@@ -27,6 +27,11 @@ class GraphState(BaseModel):
     current_payment: Optional[Payment] = None
     current_payment_index: int = 0
     
+    # Anomaly detection results (NEW)
+    high_risk_payments: List[Payment] = Field(default_factory=list)
+    anomaly_detection_results: List[Dict[str, Any]] = Field(default_factory=list)
+    anomaly_detection_enabled: bool = True  # Toggle anomaly detection on/off
+    
     # Pattern matching results
     pattern_matches: List[PatternMatch] = Field(default_factory=list)
     current_match: Optional[PatternMatch] = None
@@ -42,6 +47,8 @@ class GraphState(BaseModel):
     payments_processed: int = 0
     automated_actions: int = 0
     manual_fallbacks: int = 0
+    anomalies_detected: int = 0  # NEW
+    high_risk_flagged: int = 0  # NEW
     errors: List[str] = Field(default_factory=list)
 
     class Config:

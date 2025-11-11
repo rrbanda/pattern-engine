@@ -70,6 +70,10 @@ class Neo4jGraphLoader:
             "CREATE CONSTRAINT country_code IF NOT EXISTS FOR (c:Country) REQUIRE c.code IS UNIQUE",
             "CREATE CONSTRAINT payment_type_code IF NOT EXISTS FOR (pt:PaymentType) REQUIRE pt.code IS UNIQUE",
             "CREATE CONSTRAINT operator_name IF NOT EXISTS FOR (o:Operator) REQUIRE o.name IS UNIQUE",
+            # New constraints for anomaly detection
+            "CREATE CONSTRAINT counterparty_name IF NOT EXISTS FOR (cp:Counterparty) REQUIRE cp.name IS UNIQUE",
+            "CREATE CONSTRAINT source_account_id IF NOT EXISTS FOR (sa:SourceAccount) REQUIRE sa.account_id IS UNIQUE",
+            "CREATE CONSTRAINT sanctioned_entity_name IF NOT EXISTS FOR (se:SanctionedEntity) REQUIRE se.name IS UNIQUE",
         ]
         
         with self.driver.session(database=self.database) as session:
@@ -306,6 +310,171 @@ class Neo4jGraphLoader:
         
         console.print(f"[green]✓ Created {expertise_count} operator expertise relationships[/green]")
 
+    def load_counterparty_metadata(self):
+        """Load Counterparty profile nodes for anomaly detection."""
+        console.print("\n[cyan]🏢 Loading counterparty profiles for anomaly detection...[/cyan]")
+        
+        from src.utils.data_generator import DataGenerator
+        counterparties = DataGenerator.generate_counterparty_metadata(num_counterparties=100)
+        
+        with self.driver.session(database=self.database) as session:
+            for cp in track(counterparties, description="Loading counterparties..."):
+                session.run("""
+                    MERGE (cp:Counterparty {name: $name})
+                    SET cp.profile_type = $profile_type,
+                        cp.industry = $industry,
+                        cp.risk_rating = $risk_rating,
+                        cp.relationship_start_date = datetime($relationship_start_date),
+                        cp.typical_amount_min = $typical_amount_min,
+                        cp.typical_amount_max = $typical_amount_max,
+                        cp.typical_frequency_days = $typical_frequency_days,
+                        cp.typical_hours_json = $typical_hours_json,
+                        cp.primary_country = $primary_country,
+                        cp.is_sanctioned = $is_sanctioned
+                """,
+                    name=cp["name"],
+                    profile_type=cp["profile_type"],
+                    industry=cp["industry"],
+                    risk_rating=cp["risk_rating"],
+                    relationship_start_date=cp["relationship_start_date"].isoformat(),
+                    typical_amount_min=cp["typical_amount_min"],
+                    typical_amount_max=cp["typical_amount_max"],
+                    typical_frequency_days=cp["typical_frequency_days"],
+                    typical_hours_json=str(cp["typical_hours"]),
+                    primary_country=cp["primary_country"],
+                    is_sanctioned=cp["is_sanctioned"]
+                )
+                
+                # Link existing payments to counterparty profiles
+                session.run("""
+                    MATCH (p:Payment {counterparty_name: $name})
+                    MATCH (cp:Counterparty {name: $name})
+                    MERGE (p)-[:TO_COUNTERPARTY]->(cp)
+                """, name=cp["name"])
+        
+        console.print(f"[green]✓ Loaded {len(counterparties)} counterparty profiles[/green]")
+
+    def load_source_account_metadata(self):
+        """Load SourceAccount profile nodes for anomaly detection."""
+        console.print("\n[cyan]💼 Loading source account profiles...[/cyan]")
+        
+        from src.utils.data_generator import DataGenerator
+        accounts = DataGenerator.generate_source_account_metadata(num_accounts=50)
+        
+        with self.driver.session(database=self.database) as session:
+            for acc in track(accounts, description="Loading source accounts..."):
+                session.run("""
+                    MERGE (sa:SourceAccount {account_id: $account_id})
+                    SET sa.account_type = $account_type,
+                        sa.daily_limit = $daily_limit,
+                        sa.monthly_volume_limit = $monthly_volume_limit,
+                        sa.typical_hours_json = $typical_hours_json,
+                        sa.risk_level = $risk_level,
+                        sa.created_date = datetime($created_date)
+                """,
+                    account_id=acc["account_id"],
+                    account_type=acc["account_type"],
+                    daily_limit=acc["daily_limit"],
+                    monthly_volume_limit=acc["monthly_volume_limit"],
+                    typical_hours_json=str(acc["typical_hours"]),
+                    risk_level=acc["risk_level"],
+                    created_date=acc["created_date"].isoformat()
+                )
+                
+                # Link existing payments to source accounts
+                session.run("""
+                    MATCH (p:Payment {source_account: $account_id})
+                    MATCH (sa:SourceAccount {account_id: $account_id})
+                    MERGE (p)-[:FROM_ACCOUNT]->(sa)
+                """, account_id=acc["account_id"])
+        
+        console.print(f"[green]✓ Loaded {len(accounts)} source account profiles[/green]")
+
+    def load_sanctioned_entities(self):
+        """Load SanctionedEntity nodes for compliance testing."""
+        console.print("\n[cyan]🚨 Loading sanctioned entities (test data)...[/cyan]")
+        
+        from src.utils.data_generator import DataGenerator
+        entities = DataGenerator.SANCTIONED_ENTITIES
+        
+        with self.driver.session(database=self.database) as session:
+            for entity in track(entities, description="Loading sanctioned entities..."):
+                session.run("""
+                    CREATE (se:SanctionedEntity {
+                        name: $name,
+                        country: $country,
+                        sanction_type: $sanction_type,
+                        risk: $risk,
+                        added_date: datetime()
+                    })
+                """,
+                    name=entity["name"],
+                    country=entity["country"],
+                    sanction_type=entity["sanction_type"],
+                    risk=entity["risk"]
+                )
+        
+        console.print(f"[green]✓ Loaded {len(entities)} sanctioned entities[/green]")
+
+    def create_behavioral_baselines(self):
+        """Create baseline statistics from historical payments for anomaly detection."""
+        console.print("\n[cyan]📊 Computing behavioral baselines for anomaly detection...[/cyan]")
+        
+        with self.driver.session(database=self.database) as session:
+            # Create per-counterparty baselines (simplified to avoid type errors)
+            result = session.run("""
+                MATCH (p:Payment {status: 'COMPLETED'})-[:TO_COUNTERPARTY]->(cp:Counterparty)
+                WITH cp,
+                     avg(p.amount) as avg_amount,
+                     stdev(p.amount) as std_amount,
+                     count(p) as payment_count,
+                     min(p.timestamp) as first_payment,
+                     max(p.timestamp) as last_payment
+                WHERE payment_count >= 2
+                
+                CREATE (b:Baseline {
+                    counterparty_name: cp.name,
+                    avg_amount: avg_amount,
+                    std_amount: std_amount,
+                    payment_count: payment_count,
+                    first_payment: first_payment,
+                    last_payment: last_payment,
+                    computed_at: datetime()
+                })
+                MERGE (cp)-[:HAS_BASELINE]->(b)
+                
+                RETURN count(b) as baselines_created
+            """)
+            
+            record = result.single()
+            baselines_created = record["baselines_created"] if record else 0
+            console.print(f"[green]✓ Created {baselines_created} counterparty baselines[/green]")
+            
+            # Create per-source-account baselines
+            result = session.run("""
+                MATCH (p:Payment {status: 'COMPLETED'})-[:FROM_ACCOUNT]->(sa:SourceAccount)
+                WITH sa,
+                     avg(p.amount) as avg_amount,
+                     sum(p.amount) as total_volume,
+                     count(p) as payment_count
+                WHERE payment_count >= 2
+                
+                CREATE (b:Baseline {
+                    source_account_id: sa.account_id,
+                    avg_amount: avg_amount,
+                    total_volume: total_volume,
+                    payment_count: payment_count,
+                    computed_at: datetime()
+                })
+                MERGE (sa)-[:HAS_BASELINE]->(b)
+                
+                RETURN count(b) as baselines_created
+            """)
+            
+            record = result.single()
+            account_baselines = record["baselines_created"] if record else 0
+            console.print(f"[green]✓ Created {account_baselines} source account baselines[/green]")
+
     def print_graph_statistics(self):
         """Print graph statistics."""
         console.print("\n[bold cyan]📊 Graph Statistics[/bold cyan]")
@@ -368,15 +537,16 @@ def main():
     config = get_config()
     
     # Neo4j connection details (from environment or defaults)
-    neo4j_uri = os.getenv("NEO4J_URI", "bolt://payments-db-http-payments.apps.cluster-nngf2.dynamic.redhatworkshops.io:7687")
+    neo4j_uri = os.getenv("NEO4J_URI", "bolt://localhost:7687")
     neo4j_username = os.getenv("NEO4J_USERNAME", "neo4j")
     neo4j_password = os.getenv("NEO4J_PASSWORD", "payments123")
     neo4j_database = os.getenv("NEO4J_DATABASE", "payments")
     
     # Load CSV data
     console.print("\n[cyan]📂 Loading CSV data...[/cyan]")
-    historical_payments_df = pd.read_csv(config.storage.historical_payments_path)
-    manual_actions_df = pd.read_csv(config.storage.manual_actions_path)
+    data_dir = project_root / "data"
+    historical_payments_df = pd.read_csv(data_dir / "historical_payments.csv")
+    manual_actions_df = pd.read_csv(data_dir / "manual_actions.csv")
     
     # Convert to Pydantic models
     payments = []
@@ -438,6 +608,12 @@ def main():
         # Create aggregated relationships
         loader.create_error_resolution_relationships()
         loader.create_operator_expertise_relationships()
+        
+        # Load metadata for anomaly detection
+        loader.load_counterparty_metadata()
+        loader.load_source_account_metadata()
+        loader.load_sanctioned_entities()
+        loader.create_behavioral_baselines()
         
         # Print statistics
         loader.print_graph_statistics()

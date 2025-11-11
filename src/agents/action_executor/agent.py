@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Dict
 
 from langgraph.prebuilt import create_react_agent
+from langchain_core.messages import SystemMessage
 
 from ...models.state import GraphState
 from ...utils.config import get_config, get_executor_llm
@@ -45,17 +46,14 @@ def action_executor_node(state: GraphState) -> Dict:
         assess_action_risk_tool,           # Assess action risk level
     ]
     
-    # Get system prompt from config and use it as prompt
+    # Get system prompt from config
     system_prompt = config.agent_prompts.action_executor
-    agent = create_react_agent(
-        llm, 
-        tools, 
-        prompt=system_prompt  # System prompt for the agent
-    )
+    agent = create_react_agent(llm, tools)
     
-    # Prepare context (specific to this execution)
+    # Prepare context (specific to this execution) with system prompt
     agent_input = {
         "messages": [
+            SystemMessage(content=system_prompt),
             {
                 "role": "user",
                 "content": f"""Execute automated action for this payment.
@@ -149,7 +147,7 @@ def _extract_execution_result(result: Dict, state: GraphState) -> Dict:
         "success": execution_result.get("status") == "SUCCESS",
         "pattern_id": state.current_match.matched_pattern_id,
         "pattern_name": state.current_match.pattern_name,
-        "confidence": state.current_match.confidence_score,
+        "confidence": state.current_match.confidence,
         "timestamp": datetime.now().isoformat(),
         "validation": validation_result,
     }

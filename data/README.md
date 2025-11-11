@@ -52,9 +52,9 @@ This directory exists **only** for initial data loading into Neo4j:
 
 ## 🚫 What's NOT Here
 
-- ❌ No `learned_patterns.json` (patterns stored in Neo4j)
-- ❌ No runtime CSV files (data queried from Neo4j)
-- ❌ No cached data (Neo4j is single source of truth)
+-  No `learned_patterns.json` (patterns stored in Neo4j)
+-  No runtime CSV files (data queried from Neo4j)
+-  No cached data (Neo4j is single source of truth)
 
 ---
 

@@ -126,7 +126,7 @@ jobs:
           if podman ps | grep -q "${CONTAINER_ID}"; then
             echo " Container started successfully"
           else
-            echo "❌ Container failed to start"
+            echo " Container failed to start"
             podman logs "${CONTAINER_ID}"
             exit 1
           fi

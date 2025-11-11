@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Dict, List
 
 from langgraph.prebuilt import create_react_agent
+from langchain_core.messages import SystemMessage
 
 from ...models.pattern import PatternCondition, PaymentPattern
 from ...models.state import GraphState
@@ -49,17 +50,14 @@ def pattern_learner_node(state: GraphState) -> Dict:
         validate_pattern_quality_tool,      # Validate pattern quality
     ]
     
-    # Get system prompt from config and use it as prompt
+    # Get system prompt from config
     system_prompt = config.agent_prompts.pattern_learner
-    agent = create_react_agent(
-        llm, 
-        tools, 
-        prompt=system_prompt  # System prompt for the agent
-    )
+    agent = create_react_agent(llm, tools)
     
-    # Prepare context for agent (Pure Neo4j mode)
+    # Prepare context for agent with system prompt (Pure Neo4j mode)
     agent_input = {
         "messages": [
+            SystemMessage(content=system_prompt),
             {
                 "role": "user",
                 "content": f"""Discover automation patterns from the Neo4j payment graph database.
@@ -162,6 +160,11 @@ def _extract_patterns_from_result(result: Dict, state: GraphState) -> List[Payme
         support_count = graph_pattern.get("support_count", 0)
         success_rate = graph_pattern.get("success_rate", 1.0)
         example_payments = graph_pattern.get("example_payments", [])
+        
+        # Skip if error_code or action_type is missing
+        if not error_code or not action_type:
+            logger.warning(f"  Skipping pattern with missing error_code or action_type")
+            continue
         
         # Build pattern name and description
         pattern_name = f"{error_code.replace('ERR_', '').replace('_', ' ').title()} - {action_type}"

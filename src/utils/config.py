@@ -72,6 +72,7 @@ class AgentPromptsConfig(BaseModel):
     pattern_learner: str
     pattern_matcher: str
     action_executor: str
+    anomaly_detector: str  # NEW
 
 
 class Neo4jConfig(BaseModel):

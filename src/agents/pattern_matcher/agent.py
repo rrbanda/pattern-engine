@@ -4,6 +4,7 @@ import json
 from typing import Dict, List, Optional
 
 from langgraph.prebuilt import create_react_agent
+from langchain_core.messages import SystemMessage
 
 from ...models.pattern import PatternMatch, PaymentPattern
 from ...models.payment import Payment
@@ -61,17 +62,14 @@ def pattern_matcher_node(state: GraphState) -> Dict:
         should_automate_tool,               # Make automation decision
     ]
     
-    # Get system prompt from config and use it as prompt
+    # Get system prompt from config
     system_prompt = config.agent_prompts.pattern_matcher
-    agent = create_react_agent(
-        llm, 
-        tools, 
-        prompt=system_prompt  # System prompt for the agent
-    )
+    agent = create_react_agent(llm, tools)
     
-    # Prepare context (specific to this payment)
+    # Prepare context with system prompt (specific to this payment)
     agent_input = {
         "messages": [
+            SystemMessage(content=system_prompt),
             {
                 "role": "user",
                 "content": f"""Match this payment to the best automation pattern.
@@ -115,8 +113,8 @@ Use your tools to evaluate patterns and select the best match."""
     }
     
     # Determine next node
-    if match and match.confidence_score >= config.pattern_matching.min_confidence:
-        logger.info(f"  ✓ Matched to pattern: {match.pattern_name} (confidence: {match.confidence_score:.2f})")
+    if match and match.confidence >= config.pattern_matching.confidence_threshold:
+        logger.info(f"  ✓ Matched to pattern: {match.pattern_name} (confidence: {match.confidence:.2f})")
         state_updates["next_node"] = "action_executor"
     else:
         logger.info("  ⚠ No confident match found, skipping to next payment")
