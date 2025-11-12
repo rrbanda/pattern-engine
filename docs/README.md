@@ -4,6 +4,10 @@ This directory contains all project documentation organized by category.
 
 ## 📁 Directory Structure
 
+### `/architecture`
+System architecture and design documentation:
+- `SEQUENCE_DIAGRAMS.md` - Mermaid sequence diagrams for all workflows
+
 ### `/deployment`
 Container and OpenShift deployment documentation:
 - `CONTAINER_DEPLOYMENT.md` - Complete containerization guide with Podman
@@ -18,6 +22,7 @@ Demo guides and scenarios:
 Neo4j graph database documentation:
 - `NEO4J_QUERIES.md` - Essential Cypher queries for data verification
 - `NEO4J_VISUALIZATIONS.md` - Stunning graph visualization queries for demos
+- `NEO4J_GRAPH_SCHEMA.md` - Complete graph schema documentation
 
 ## 🚀 Quick Links
 
