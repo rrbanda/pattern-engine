@@ -24,9 +24,12 @@ def route_after_anomaly_detector(state: GraphState) -> Literal["pattern_matcher"
     """Route after anomaly detector based on safe payments.
     
     Logic:
-    - High-risk payments → Already filtered out to manual review
+    - High-risk payments → Already filtered out to manual review (not in new_payments)
     - Safe payments with errors → Pattern matcher (failure remediation)
     - Safe payments without errors → END (normal processing complete)
+    
+    Note: If mixed batch (some COMPLETED, some FAILED), all go to pattern_matcher.
+    The pattern_matcher itself will skip COMPLETED payments and process FAILED ones.
     """
     if not state.new_payments:
         # All payments flagged as high-risk
@@ -36,7 +39,8 @@ def route_after_anomaly_detector(state: GraphState) -> Literal["pattern_matcher"
     has_errors = any(p.error_code for p in state.new_payments)
     
     if has_errors:
-        # Failed payments need pattern matching for auto-remediation
+        # At least one failed payment needs pattern matching for auto-remediation
+        # Pattern matcher will intelligently skip COMPLETED payments
         return "pattern_matcher"
     else:
         # All safe COMPLETED payments - anomaly detection complete

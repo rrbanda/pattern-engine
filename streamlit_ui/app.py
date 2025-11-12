@@ -2,9 +2,9 @@
 
 import streamlit as st
 
-from .config import get_config
-from .pages import home, pattern_learning, payment_processing, about
-from .styles import apply_custom_styles
+from streamlit_ui.config import get_config
+from streamlit_ui.views import home, pattern_learning, payment_processing, about
+from streamlit_ui.styles import apply_custom_styles
 
 
 def main():
@@ -80,3 +80,6 @@ def main():
     st.divider()
     st.caption("AI-Powered Payment Anomaly Detection - Configuration from config.yaml")
 
+
+if __name__ == "__main__":
+    main()

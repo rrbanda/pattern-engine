@@ -1,14 +1,22 @@
-# Container ignore file - exclude unnecessary files from container build
+# Containerignore - Files to exclude from container builds
+# This speeds up builds and reduces image size
 
-# Virtual environments
-venv/
-.venv/
-env/
-ENV/
-*.egg-info/
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv
 
 # IDE
 .vscode/
@@ -16,51 +24,46 @@ __pycache__/
 *.swp
 *.swo
 *~
+.DS_Store
 
 # Git
 .git/
 .gitignore
 .gitattributes
 
-# Documentation (not needed in runtime container)
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+tests/
+
+# Documentation
 *.md
+!README.md
 docs/
-ARCHITECTURE.md
-API_USAGE.md
-QUICKSTART.md
 
-# Development files
-.env
-.env.*
-*.log
-
-# Generated data (will be mounted as volumes)
+# Data (exclude from image, mount at runtime)
 data/*.csv
 data/patterns/*.json
 outputs/
 logs/
 
-# Testing
-tests/
-.pytest_cache/
-.coverage
-htmlcov/
+# Scripts (not needed in container)
+*.sh
+!start-server.sh
 
-# Build artifacts
-dist/
-build/
-*.egg
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# CI/CD
-.github/
-.gitlab-ci.yml
-
-# Container files (don't need in the image)
-Containerfile
-docker-compose.yml
+# Container files
+Containerfile*
+.containerignore
 .dockerignore
+docker-compose.yml
 
+# Kubernetes
+k8s/
+
+# Misc
+.env
+.env.local
+*.log
+*.pid

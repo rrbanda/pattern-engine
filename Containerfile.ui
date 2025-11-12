@@ -1,0 +1,86 @@
+# Production-grade Containerfile for Pattern Engine UI (Streamlit)
+# Using Red Hat Universal Base Image 9 with Python 3.11
+FROM registry.redhat.io/ubi9/python-311:1-77
+
+# Production environment variables
+ENV APP_HOME=/opt/app-root/src/pattern-engine \
+    PYTHONPATH=/opt/app-root/src/pattern-engine \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+
+# Create application user (OpenShift compatible - random UID, GID 0)
+USER root
+
+RUN mkdir -p ${APP_HOME} && \
+    chgrp -R 0 ${APP_HOME} && \
+    chmod -R g=u ${APP_HOME}
+
+# Set working directory
+WORKDIR ${APP_HOME}
+
+# Copy requirements
+COPY --chown=1001:0 requirements.txt ./
+
+# Install Python dependencies (including streamlit)
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt && \
+    pip install --no-cache-dir streamlit pyyaml
+
+# Copy application code
+COPY --chown=1001:0 src/ ./src/
+COPY --chown=1001:0 streamlit_ui/ ./streamlit_ui/
+COPY --chown=1001:0 config.yaml ./
+COPY --chown=1001:0 pyproject.toml ./
+
+# Install package in editable mode (needed for imports)
+RUN pip install --no-cache-dir -e .
+
+# Create directories for runtime data
+RUN mkdir -p ./data ./logs && \
+    chgrp -R 0 ./data ./logs && \
+    chmod -R g=u ./data ./logs
+
+# Create Streamlit config directory
+RUN mkdir -p /opt/app-root/.streamlit && \
+    chgrp -R 0 /opt/app-root/.streamlit && \
+    chmod -R g=u /opt/app-root/.streamlit
+
+# Create Streamlit config file
+RUN echo '[server]\n\
+headless = true\n\
+port = 8501\n\
+address = "0.0.0.0"\n\
+enableCORS = false\n\
+enableXsrfProtection = false\n\
+\n\
+[browser]\n\
+gatherUsageStats = false\n\
+serverAddress = "localhost"\n\
+\n\
+[theme]\n\
+primaryColor = "#FF6B6B"\n\
+backgroundColor = "#0E1117"\n\
+secondaryBackgroundColor = "#262730"\n\
+textColor = "#FAFAFA"' > /opt/app-root/.streamlit/config.toml && \
+    chgrp 0 /opt/app-root/.streamlit/config.toml && \
+    chmod g=u /opt/app-root/.streamlit/config.toml
+
+# Set proper permissions for OpenShift SCC compatibility
+RUN chgrp -R 0 /opt/app-root && \
+    chmod -R g=u /opt/app-root
+
+# Switch to non-root user
+USER 1001
+
+# Health check endpoint
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD python -c "import requests; requests.get('http://localhost:8501/_stcore/health', timeout=5)" || exit 1
+
+# Expose port for Streamlit
+EXPOSE 8501
+
+# Default command - Streamlit app
+CMD ["streamlit", "run", "streamlit_ui/app.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+

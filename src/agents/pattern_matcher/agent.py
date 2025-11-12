@@ -53,6 +53,18 @@ def pattern_matcher_node(state: GraphState) -> Dict:
     current_payment = state.new_payments[state.current_payment_index]
     logger.info(f"  Processing payment {state.current_payment_index + 1}/{len(state.new_payments)}: {current_payment.payment_id}")
     
+    # SAFETY CHECK: Skip pattern matching for COMPLETED payments without errors
+    # These payments passed anomaly detection and don't need failure remediation
+    if current_payment.status == "COMPLETED" and not current_payment.error_code:
+        logger.info(f"  ✓ Payment {current_payment.payment_id} is COMPLETED (no errors) - skipping pattern matching")
+        return {
+            "current_payment": current_payment,
+            "current_payment_index": state.current_payment_index + 1,
+            "payments_processed": state.payments_processed + 1,
+            "current_step": "pattern_matcher_skipped_completed",
+            "next_node": "pattern_matcher" if state.current_payment_index + 1 < len(state.new_payments) else "END",
+        }
+    
     # Create ReAct agent with tools (using system prompt from config)
     llm = get_matcher_llm()
     tools = [

@@ -90,7 +90,7 @@ When payments DO fail, Pattern Engine automatically learns from historical manua
 - **🛡️ Fraud Prevention**: 70% of fraud caught before processing (anomaly detection)
 - **⏱️ Time Savings**: 10-18 hours saved per 200 payments (failure auto-remediation)
 - **📈 Straight-Through Processing**: Increases from 60% to 81%
-- **✅ Accuracy**: Eliminates human error in repetitive tasks
+- ** Accuracy**: Eliminates human error in repetitive tasks
 - **🔒 Compliance**: Sanctioned entity blocking + full audit trail
 - **🧠 Continuous Learning**: Both anomaly baselines and remediation patterns improve over time
 
@@ -151,18 +151,35 @@ When payments DO fail, Pattern Engine automatically learns from historical manua
 
 ### Phase 2: Payment Processing (Production Runtime)
 
-**Input:** New failed payment enters the system
+**Input:** New payment enters the system (COMPLETED or FAILED)
 
 **Process:**
 
-**Step 1: Pattern Matching**
+**Step 1: Anomaly Detection (PRIMARY - Runs FIRST)**
 ```
 New Payment Arrives:
   payment_id: PAY-12345
-  error_code: ERR_ROUTING
   amount: $50,000
+  counterparty: "Company-30"
   destination: Germany
-  payment_type: SWIFT
+  time: 10:00 AM Tuesday
+  status: FAILED
+  error_code: ERR_ROUTING
+```
+
+Anomaly Detector agent:
+1. Checks sanctions list (CRITICAL compliance check)
+2. Retrieves counterparty baseline from Neo4j (avg: $5K, std: $2K)
+3. Computes anomaly score (Z-score, timing, new counterparty flags)
+4. Assesses risk level (LOW/MEDIUM/HIGH)
+5. **Decision: LOW RISK** (within 2σ of baseline, normal hours, known counterparty)
+6. Payment passes anomaly check → Continues to next step
+
+**Step 2: Pattern Matching (EXTENSION - Only for FAILED payments)**
+```
+Payment Status Check:
+  status: FAILED (has error_code)
+  → Needs failure remediation
 ```
 
 Pattern Matcher agent:
@@ -172,7 +189,9 @@ Pattern Matcher agent:
 4. Queries dynamic policies: "Is automation allowed for this risk level?"
 5. Decision: **AUTOMATE** (confidence above 75% threshold, low risk)
 
-**Step 2: Action Execution**
+**Note:** If payment status is COMPLETED (no errors), this step is skipped.
+
+**Step 3: Action Execution**
 ```
 Matched Pattern:
   pattern_id: PAT-002
@@ -187,13 +206,28 @@ Action Executor agent:
 3. Executes: Reroutes payment via correspondent bank
 4. Records result: SUCCESS + full audit trail
 
-**Step 3: Result**
+**Step 4: Result**
 ```
- AUTOMATED:
+ COMPLETED:
+   - Anomaly Detection: PASSED (low risk score: 0.15)
+   - Pattern Matching: MATCHED (ERR_ROUTING → REROUTE)
+   - Action Execution: AUTOMATED
    - Action: Payment rerouted via Deutsche Bank
-   - Time: 2 seconds (vs 15 minutes manual)
+   - Time: 2 seconds total (vs 15 minutes manual)
    - Status: SUCCESS
    - Audit: Full trail saved to Neo4j
+```
+
+**Alternative Flow (COMPLETED Payment - No Errors):**
+```
+New Payment:
+  amount: $5,000
+  counterparty: "Company-30"
+  status: COMPLETED (no errors)
+  
+Step 1: Anomaly Detection → PASSED (low risk)
+Step 2: Pattern Matching → SKIPPED (no errors to fix)
+Result: Payment processed successfully
 ```
 
 ---
@@ -269,13 +303,13 @@ oc port-forward -n payments svc/payments-db 7687:7687
 ```
 
 **Note:** The Neo4j database should already contain payment data (200 payments, 74 manual actions).  
-If starting fresh, load data using: `python scripts/load_data_to_neo4j.py`
+If starting fresh, load data using: `python scripts/data/load_data_to_neo4j.py`
 
 ### 3. Start LangGraph Server
 
 **Easy Way (Recommended):**
 ```bash
-./start-server.sh
+./scripts/server/start-server.sh
 ```
 
 **Manual Way:**
@@ -435,41 +469,61 @@ Mode: LEARN (Pattern Discovery)
     Result: 10 high-confidence automation patterns stored in graph
 
 
-Mode: PROCESS (Payment Automation)
+Mode: PROCESS (Payment Monitoring + Automation)
 ────────────────────────────────────────────────────────────────────────────────
-    START → Load Failed Payments from Neo4j
+    START → Load New Payments (COMPLETED or FAILED)
       │
       ▼
     ┌─────────────────────────────────────────────┐
-    │  Pattern Matcher Agent                      │
-    │  • Loads 10 patterns from Neo4j             │
-    │  • Evaluates pattern conditions             │
-    │  • Selects best match (if any)              │
-    │  • Queries automation policies              │
-    │  • Assesses risk level                      │
+    │  Anomaly Detector Agent (PRIMARY)           │
+    │  • Checks sanctions list (compliance)       │
+    │  • Retrieves counterparty baselines         │
+    │  • Computes anomaly scores (Z-scores)       │
+    │  • Assesses risk level (LOW/MEDIUM/HIGH)    │
     └────────────────────┬────────────────────────┘
                          │
               ┌──────────┴──────────┐
               │                     │
-         AUTOMATE              MANUAL REVIEW
-         (35%)                 (65%)
+         LOW/MEDIUM            HIGH RISK
+         (Safe)                (Anomalous)
               │                     │
-              ▼                     │
-    ┌─────────────────────────────────────────────┐
-    │  Action Executor Agent                      │
-    │  • Validates action parameters              │
-    │  • Assesses action risk                     │
-    │  • Executes payment action                  │
-    │  • Records audit trail                      │
-    └────────────────────┬────────────────────────┘
-                         │
-                         ▼
-              Save Results to Neo4j
-                         │
-                         ▼
-                       END
+              │                     └──→ Manual Review → END
+              ▼
+      Check Payment Status
+              │
+    ┌─────────┴─────────┐
+    │                   │
+COMPLETED (no errors)  FAILED (has error_code)
+    │                   │
+    │                   ▼
+    │         ┌─────────────────────────────────────────────┐
+    │         │  Pattern Matcher Agent (EXTENSION)          │
+    │         │  • Loads 10 patterns from Neo4j             │
+    │         │  • Evaluates pattern conditions             │
+    │         │  • Selects best match (if any)              │
+    │         │  • Queries automation policies              │
+    │         └────────────────────┬────────────────────────┘
+    │                              │
+    │                   ┌──────────┴──────────┐
+    │                   │                     │
+    │              AUTOMATE              MANUAL REVIEW
+    │              (35%)                 (65%)
+    │                   │                     │
+    │                   ▼                     │
+    │         ┌─────────────────────────────────────────────┐
+    │         │  Action Executor Agent                      │
+    │         │  • Validates action parameters              │
+    │         │  • Assesses action risk                     │
+    │         │  • Executes payment action                  │
+    │         │  • Records audit trail                      │
+    │         └────────────────────┬────────────────────────┘
+    │                              │
+    └──────────────────────────────┴──→ Save Results → END
 
-    Result: 35% automated, 65% routed to manual review (safety-first)
+    Result: 
+    - 70% fraud detection before processing (anomaly detection)
+    - 35% automation for failures (failure remediation)
+    - 100% compliance (sanctions blocking)
 
 
 KEY DESIGN PRINCIPLES:
@@ -722,145 +776,114 @@ async for chunk in client.runs.stream(
     print(chunk)
 ```
 
-## 🎯 Demo Scenarios (5 Minutes)
+## 🎯 Demo Guide
 
-### Access Studio UI
-Open: **https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024**
+### Full Interactive Demo (10 minutes)
+**See [DEMO.md](./DEMO.md)** for comprehensive, CURL-verified demo with:
+- ✅ **Tell-Show-Tell format** for live presentations
+- ✅ **UI Testing** (Streamlit) + **CURL Testing** (API) options
+- ✅ **5 Complete Scenarios** with actual API responses
+- ✅ **Verified Results** from real API testing
 
-**Important:** Use the **"Graph"** tab. The Chat tab is currently disabled due to a [known LangGraph Studio bug](https://github.com/langchain-ai/langgraphjs/issues/1722).
+### Quick Start (30 seconds)
 
----
-
-### 📋 Scenario 1: Discover Patterns from Neo4j (2 min)
-
-**Setup:**
-1. Click **"Graph"** tab in Studio UI
-2. In the **Input** section on the left, set:
-   ```
-   Mode: learn
-   ```
-3. Click **"Submit"** button at the bottom
-
-**What to Watch:**
-- Pattern Learner agent starts
-- Calls `get_graph_statistics_tool` → Shows 328 nodes, 200 payments
-- Calls `discover_error_resolution_patterns_tool` → Finds error→action patterns via graph relationships
-- Calls `analyze_operator_expertise_tool` → Analyzes operator success rates
-- Discovers 10 high-confidence patterns
-- Saves patterns as `(:Pattern)` nodes in Neo4j
-
-**Expected Result:**
-```
-Patterns Discovered: 10
-Patterns saved to Neo4j with relationships:
-   - (Pattern)-[:LEARNED_FROM]->(Payment)
-   - (Pattern)-[:MATCHES_ERROR]->(ErrorType)
-```
-
-**Key Insights:**
-- Patterns are discovered using **graph traversals** (not flat CSV analysis)
-- Agent autonomously decides which tools to use
-- All patterns stored in Neo4j as nodes (no JSON files)
-
----
-
-### 📋 Scenario 2: Process Payments Using Learned Patterns (2 min)
-
-**Setup:**
-1. Click **"Graph"** tab in Studio UI
-2. In the **Input** section, set:
-   ```
-   Mode: process
-   ```
-3. Click **"Submit"**
-
-**What to Watch:**
-- Pattern Matcher agent starts
-- Loads 10 patterns from Neo4j
-- Loads failed payments from Neo4j
-- For each payment:
-   - Calls `evaluate_pattern_conditions_tool` → Checks which patterns match
-   - Calls `should_automate_tool` → Makes automation decision
-   - Calls `get_matching_thresholds_tool` → Validates against policies
-- Action Executor validates and executes actions
-- Results saved with full audit trail
-
-**Expected Result:**
-```
-Payments Processed: ~30
-Automated Actions: ~10 (35% automation rate)
-Manual Fallbacks: ~20 (conservative approach)
-```
-
-**Key Insights:**
-- Agents query **dynamic policies** (not hardcoded thresholds)
-- High-risk payments automatically route to manual review
-- Full explainability: see why each decision was made
-
----
-
-### 📋 Scenario 3: Query Graph Data via API (1 min)
-
-**In Terminal:**
 ```bash
-# Create a thread
-THREAD_ID=$(curl -s -X POST http://127.0.0.1:2024/threads \
-  -H "Content-Type: application/json" \
-  -d '{}' | python3 -c "import sys, json; print(json.load(sys.stdin)['thread_id'])")
+# Start System
+./scripts/server/start-server.sh            # Terminal 1: API Server (port 2024)
+streamlit run streamlit_ui/app.py           # Terminal 2: UI (port 8501)
 
-# Run pattern learning
-curl -X POST "http://127.0.0.1:2024/threads/$THREAD_ID/runs" \
-  -H "Content-Type: application/json" \
+# Load Demo Data
+python scripts/data/load_data_to_neo4j.py   # 600+ payments, baselines, sanctions
+
+# Test API
+curl http://127.0.0.1:2024/ok               # Should return: {"ok":true}
+
+# Open UI
+open http://localhost:8501                  # Access Streamlit dashboard
+```
+
+---
+
+### 🧪 Quick Test Scenarios
+
+#### Scenario 1: Normal Payment (UI Method)
+1. Go to **"🔍 Anomaly Detection"** page
+2. Keep defaults: **$1,000** to **Company-30**
+3. Click **"Analyze for Anomalies"**
+4. **Result:** Modal shows risk assessment (MEDIUM risk, score: 0.5)
+
+#### Scenario 2: Large Amount Fraud (UI Method)  
+1. Change amount to **$500,000**
+2. Check **"High Value"**
+3. Click **"Analyze"**
+4. **Result:** HIGH risk (score: 0.7), blocked for review
+
+#### Scenario 3: Sanctions Check (UI Method)
+1. Change counterparty to **"BadCorp"**
+2. Check **"New Counterparty"**
+3. Click **"Analyze"**
+4. **Result:** CRITICAL risk (score: 1.0), sanctions BLOCKED
+
+#### Quick CURL Test (API Method)
+```bash
+# Create thread
+THREAD_ID=$(curl -s -X POST 'http://127.0.0.1:2024/threads' \
+  -H 'Content-Type: application/json' -d '{}' | \
+  python3 -c "import sys, json; print(json.load(sys.stdin)['thread_id'])")
+
+# Test $500K payment
+curl -X POST "http://127.0.0.1:2024/threads/$THREAD_ID/runs/stream" \
+  -H 'Content-Type: application/json' \
   -d '{
     "assistant_id": "pattern_engine",
-    "input": {"mode": "learn"}
-  }' | python3 -m json.tool
-
-# Wait and check state
-sleep 10
-curl -s "http://127.0.0.1:2024/threads/$THREAD_ID/state" | \
-  python3 -c "import sys, json; data=json.load(sys.stdin); print(f\"Patterns: {data['values']['patterns_discovered']}\")"
+    "input": {
+      "mode": "process",
+      "anomaly_detection_enabled": true,
+      "new_payments": [{
+        "payment_id": "TEST_001",
+        "amount": 500000.0,
+        "currency": "USD",
+        "counterparty_name": "Company-30",
+        "counterparty_country": "US",
+        "is_high_value": true,
+        "timestamp": "2025-11-11T14:00:00Z",
+        "business_day": "Monday",
+        "hour_of_day": 14
+      }]
+    }
+  }' --no-buffer | grep 'data:' | tail -1
 ```
 
-**Expected Output:**
-```
-Run started (status: pending)
-After 10 seconds: Patterns: 10
-```
+**Expected:** `"risk_level":"HIGH","anomaly_score":0.7`
 
 ---
 
-### 💡 Key Demo Talking Points
+### 📊 Verified Test Results
 
-**1. Pure Neo4j Graph-Powered** 🔷
-   - All data stored in Neo4j (payments, actions, patterns)
-   - Graph relationships reveal context (operator expertise, error lineage)
-   - Patterns traced back to source payments: `(Pattern)-[:LEARNED_FROM]->(Payment)`
-   - Zero CSV/JSON runtime dependencies
+| Scenario | Amount | Counterparty | Risk Level | Score | Status |
+|----------|--------|--------------|------------|-------|--------|
+| Normal | $1,000 | Company-30 | MEDIUM | 0.500 | ⚠️ Flagged |
+| Large | $500,000 | Company-30 | HIGH | 0.700 | 🚨 Blocked |
+| Sanctions | $10,000 | BadCorp | CRITICAL | 1.000 | 🛑 Blocked |
 
-**2. Truly Agentic Architecture** 🤖
-   - Agents query policies dynamically (not hardcoded rules)
-   - ReAct pattern: agents reason → decide → use tools → reason again
-   - Autonomous tool selection based on context
-   - Example: Agent calls `assess_action_risk_tool` when it detects risk factors
+*All results CURL-verified against live API.*
 
-**3. Production-Grade Safety** 🛡️
-   - Conservative automation: only 35% auto-execution (65% manual review)
-   - Risk-aware decisions: high-value payments get extra scrutiny
-   - Validation mandatory before any action execution
-   - Full audit trails for compliance
+---
 
-**4. Business Impact** 💰
-   - **35% automation rate** = 10-18 hours saved per 200 payments
-   - **10 learned patterns** covering common failure scenarios
-   - **100% explainable**: "Why was this action taken?"
-   - **Continuous learning**: patterns update as new data flows in
+### 💡 Demo Tips
 
-**5. Graph Database Advantages** 📊
-   - **Pattern Lineage**: Trace any pattern back to payments it learned from
-   - **Operator Analysis**: See which operators excel at which error types
-   - **Contextual Discovery**: Find patterns using graph traversals
-   - **Single Source of Truth**: Neo4j is the only data store
+**Sanctioned Entities in Database:**
+- `BadCorp LLC` (OFAC)
+- `Suspicious Trading Ltd` (UN)
+- `Blocked Industries Inc` (EU)
+
+**For Best Results:**
+- Use **Company-30** for baseline comparisons (has historical data)
+- Try **$500,000** to trigger high-value anomaly detection
+- New counterparty flag adds **+0.3** to anomaly score
+- Modal popups show results automatically (no scrolling needed)
+
+**Full Demo Guide:** [DEMO.md](./DEMO.md)
 
 ## 📁 Project Structure
 
@@ -1053,7 +1076,7 @@ EOF
 ### Load Sample Data to Neo4j
 ```bash
 # If starting fresh
-python scripts/load_data_to_neo4j.py
+python scripts/data/load_data_to_neo4j.py
 ```
 
 ## 📈 Performance Metrics

@@ -145,7 +145,7 @@ def display_anomaly_results(state: Dict[str, Any]):
     # Show all analyzed payments
     if len(anomaly_results) > len(high_risk_payments):
         st.divider()
-        with st.expander(f"✅ {len(anomaly_results) - len(high_risk_payments)} payments passed anomaly checks"):
+        with st.expander(f" {len(anomaly_results) - len(high_risk_payments)} payments passed anomaly checks"):
             for result in anomaly_results:
                 if not result.get('requires_manual_review'):
                     st.write(f"✓ **{result['payment_id']}** - Risk: {result.get('risk_level', 'LOW')}, Score: {result.get('anomaly_score', 0):.2f}")

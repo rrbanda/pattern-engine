@@ -160,7 +160,9 @@ simulator:
 # For local dev: bolt://localhost:7687 (with oc port-forward)
 # For OpenShift: bolt://payments-db:7687 (internal DNS)
 neo4j:
-  uri: "bolt://localhost:7687"
+  # OpenShift deployment: use internal service DNS
+  # Local deployment: use localhost (with port-forward)
+  uri: "bolt://payments-db:7687"
   username: "neo4j"
   password: "payments123"
   database: "payments"

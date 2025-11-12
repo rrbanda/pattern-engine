@@ -8,9 +8,17 @@ def apply_custom_styles():
     
     st.markdown("""
     <style>
-    /* Main container styling */
+    /* Main container styling with better spacing */
     .main {
-        padding: 2rem;
+        padding: 1rem 2rem 2rem 2rem;
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+    
+    /* Prevent content overlap */
+    .block-container {
+        padding-top: 1rem;
+        padding-bottom: 2rem;
     }
     
     /* Metric cards with gradient */
@@ -20,6 +28,11 @@ def apply_custom_styles():
         background: linear-gradient(90deg, #FF6B6B 0%, #FF8E53 100%);
         -webkit-background-clip: text;
         -webkit-text-fill-color: transparent;
+    }
+    
+    /* Better spacing between elements */
+    .element-container {
+        margin-bottom: 1rem;
     }
     
     /* Success/Error boxes with better styling */
@@ -35,24 +48,35 @@ def apply_custom_styles():
         backdrop-filter: blur(10px);
     }
     
-    /* Buttons with hover effect */
+    /* Buttons with hover effect and better spacing */
+    .stButton {
+        margin: 0.5rem 0;
+    }
+    
     .stButton > button {
-        border-radius: 8px;
+        border-radius: 10px;
         border: none;
-        padding: 0.5rem 2rem;
+        padding: 0.75rem 2rem;
         font-weight: 600;
+        font-size: 1rem;
         transition: all 0.3s ease;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15);
+        height: 3rem;
     }
     
     .stButton > button:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 12px rgba(255, 107, 107, 0.3);
+        box-shadow: 0 8px 16px rgba(255, 107, 107, 0.4);
     }
     
     /* Primary button special styling */
     .stButton > button[kind="primary"] {
-        background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%);
+        background: linear-gradient(135deg, #FF6B6B 0%, #FF8E53 100%) !important;
+        color: white !important;
+    }
+    
+    .stButton > button[kind="primary"]:hover {
+        background: linear-gradient(135deg, #FF8E53 0%, #FF6B6B 100%) !important;
     }
     
     /* Expandable sections */
@@ -82,10 +106,27 @@ def apply_custom_styles():
         border-radius: 10px;
     }
     
-    /* Headers with gradient underline */
+    /* Headers with gradient underline and better spacing */
     h1, h2, h3 {
         position: relative;
         padding-bottom: 0.5rem;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+    }
+    
+    h2 {
+        font-size: 2rem;
+        font-weight: 600;
+    }
+    
+    h3 {
+        font-size: 1.5rem;
+        font-weight: 600;
     }
     
     h1::after {
@@ -108,9 +149,9 @@ def apply_custom_styles():
         background-color: rgba(30, 37, 48, 0.5);
     }
     
-    /* Divider with gradient */
+    /* Divider with gradient and proper spacing */
     hr {
-        margin: 2rem 0;
+        margin: 2.5rem 0;
         border: none;
         height: 2px;
         background: linear-gradient(90deg, 
@@ -118,6 +159,16 @@ def apply_custom_styles():
             rgba(255, 107, 107, 0.5) 50%, 
             transparent 100%
         );
+    }
+    
+    /* Card-like containers */
+    .stMarkdown > div > p {
+        line-height: 1.6;
+    }
+    
+    /* Better column spacing */
+    [data-testid="column"] {
+        padding: 0 0.5rem;
     }
     
     /* Tabs styling */

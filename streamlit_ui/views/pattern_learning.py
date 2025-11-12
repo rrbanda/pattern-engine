@@ -5,52 +5,91 @@ import time
 from datetime import datetime
 from typing import Dict, Any
 
-from ..api_client import get_api_client
-from ..config import get_config
-from ..components.patterns import display_patterns_list, display_patterns_summary
-from ..components.metrics import display_learning_progress
+from streamlit_ui.api_client import get_api_client
+from streamlit_ui.config import get_config
+from streamlit_ui.components.patterns import display_patterns_list, display_patterns_summary
+from streamlit_ui.components.metrics import display_learning_progress
 
 
 def render():
     """Render the Pattern Learning page."""
     
-    st.header("🔍 Normal Behavior Pattern Learning")
-    st.write("Analyze historical payment data to learn normal transaction behavior")
-    st.caption("Establish baseline patterns for transaction sizes, frequencies, destinations, currencies, and timing")
+    # Custom CSS for compact form elements (consistent with payment processing)
+    st.markdown("""
+        <style>
+        /* Compact form inputs */
+        .stTextInput > div > div > input,
+        .stNumberInput > div > div > input {
+            height: 2.2rem !important;
+            padding: 0.3rem 0.5rem !important;
+            font-size: 0.9rem !important;
+        }
+        
+        /* Compact labels */
+        .stTextInput > label,
+        .stNumberInput > label,
+        .stSelectbox > label {
+            font-size: 0.85rem !important;
+            margin-bottom: 0.2rem !important;
+        }
+        
+        /* Reduce space between form elements */
+        .element-container {
+            margin-bottom: 0.3rem !important;
+        }
+        
+        /* Make expanders more compact */
+        .streamlit-expanderHeader {
+            padding: 0.4rem !important;
+            font-size: 0.9rem !important;
+        }
+        </style>
+    """, unsafe_allow_html=True)
     
-    # Demo instructions
-    st.info("""
-    **📋 What this does:**
-    - Queries 200+ historical payments from Neo4j graph database
-    - Analyzes normal payment behavior (amounts, frequencies, destinations, timing)
-    - Discovers patterns: "Normal transactions to Country X are typically $Y with Currency Z"
-    - Establishes baseline for anomaly detection
+    # Compact header
+    st.markdown("""
+        <h2 style='margin-bottom: 0.2rem; margin-top: 0;'>🔍 Pattern Learning</h2>
+        <p style='color: #888; font-size: 0.9rem; margin-top: 0; margin-bottom: 0.3rem;'>
+            Analyze historical payment data to learn normal transaction behavior
+        </p>
+    """, unsafe_allow_html=True)
     
-    ⏱️ **Takes ~10 seconds** - Watch the agent discover normal patterns!
-    """)
+    # Collapsible instructions - compact design
+    with st.expander("ℹ️ What this does", expanded=False):
+        st.markdown("""
+        **Learning Process:**
+        - 📊 Queries **200+ historical payments** from Neo4j graph database
+        - 🔍 Analyzes normal payment behavior (amounts, frequencies, destinations, timing)
+        - 📈 Discovers patterns: *"Normal transactions to Country X are typically $Y with Currency Z"*
+        -  Establishes baseline for anomaly detection
+        
+        ⏱️ **Takes ~10 seconds** - Watch the agent discover normal patterns!
+        """)
     
     config = get_config()
     api_client = get_api_client()
     
-    # Display configuration
-    with st.expander("⚙️ Configuration"):
-        col1, col2 = st.columns(2)
-        with col1:
-            st.write(f"**Neo4j URI:** `{config.neo4j_uri}`")
-            st.write(f"**Model:** `{config.model_name}`")
-        with col2:
+    # Inline configuration in two compact columns
+    col1, col2 = st.columns(2, gap="small")
+    with col1:
+        with st.expander("⚙️ Configuration", expanded=False):
             st.write(f"**Min Support:** {config.pattern_learning_min_support} cases")
             st.write(f"**Min Success Rate:** {config.pattern_learning_min_success_rate:.0%}")
-    
-    st.divider()
-    
-    # Learning button
-    col1, col2 = st.columns([1, 3])
-    with col1:
-        start_learning = st.button("🚀 Start Learning", type="primary", use_container_width=True)
-    
     with col2:
-        st.caption("Agent will query Neo4j graph and discover automation patterns")
+        with st.expander("🔗 Connection", expanded=False):
+            st.write(f"**Neo4j:** `{config.neo4j_uri}`")
+            st.write(f"**Model:** `{config.model_name}`")
+    
+    # Learning button - minimal spacing
+    st.markdown("<div style='margin: 0.8rem 0 0.3rem 0;'></div>", unsafe_allow_html=True)
+    
+    start_learning = st.button("🚀 Start Learning", type="primary", use_container_width=True, key="start_learning_btn")
+    
+    st.markdown("""
+        <p style='color: #888; font-size: 0.85rem; margin: 0.3rem 0 0.5rem 0; text-align: center;'>
+            Agent will query Neo4j graph and discover automation patterns
+        </p>
+    """, unsafe_allow_html=True)
     
     # Learning execution
     if start_learning:
@@ -58,7 +97,7 @@ def render():
     
     # Display results if available
     if 'learning_results' in st.session_state and st.session_state.learning_results:
-        st.divider()
+        st.markdown("<div style='margin: 1rem 0;'></div>", unsafe_allow_html=True)
         display_learning_results(st.session_state.learning_results)
 
 
@@ -158,7 +197,9 @@ def run_pattern_learning():
 def display_learning_results(results: Dict[str, Any]):
     """Display learning results."""
     
-    st.subheader("📊 Learning Results")
+    st.markdown("""
+        <h3 style='margin-top: 0.5rem; margin-bottom: 0.5rem; font-size: 1.3rem;'>📊 Learning Results</h3>
+    """, unsafe_allow_html=True)
     
     patterns = results.get('patterns', [])
     
@@ -169,19 +210,22 @@ def display_learning_results(results: Dict[str, Any]):
     # Summary metrics
     display_patterns_summary(patterns)
     
-    st.divider()
+    st.markdown("<div style='margin: 1rem 0;'></div>", unsafe_allow_html=True)
     
-    # Pattern list with filters
+    # Pattern list with filters - compact header
     col1, col2 = st.columns([3, 1])
     
     with col1:
-        st.subheader("📋 Discovered Patterns")
+        st.markdown("""
+            <h3 style='margin-top: 0.5rem; margin-bottom: 0.8rem; font-size: 1.1rem;'>📋 Discovered Patterns</h3>
+        """, unsafe_allow_html=True)
     
     with col2:
         sort_by = st.selectbox(
             "Sort by",
             ["Confidence", "Support", "Success Rate", "Name"],
-            index=0
+            index=0,
+            label_visibility="collapsed"
         )
     
     # Sort patterns
@@ -197,15 +241,16 @@ def display_learning_results(results: Dict[str, Any]):
     # Display patterns
     display_patterns_list(patterns)
     
-    # Export option
-    st.divider()
-    if st.button("💾 Export Patterns (JSON)"):
+    # Export option - compact spacing
+    st.markdown("<div style='margin: 1rem 0 0.5rem 0;'></div>", unsafe_allow_html=True)
+    if st.button("💾 Export Patterns (JSON)", use_container_width=True):
         import json
         json_str = json.dumps(patterns, indent=2, default=str)
         st.download_button(
-            "Download JSON",
+            "📥 Download JSON",
             data=json_str,
             file_name="patterns.json",
-            mime="application/json"
+            mime="application/json",
+            use_container_width=True
         )
 

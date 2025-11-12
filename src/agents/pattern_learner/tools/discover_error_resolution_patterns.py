@@ -30,8 +30,8 @@ def discover_error_resolution_patterns_tool(min_support: int = 3) -> Dict:
          collect(p.payment_id)[0..5] as example_payments
     WHERE support_count >= $min_support
     RETURN 
-        e.code as error_code,
-        e.message as error_message,
+        e.error_code as error_code,
+        e.description as error_message,
         action_type,
         support_count,
         1.0 as success_rate,

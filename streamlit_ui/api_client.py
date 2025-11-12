@@ -8,7 +8,7 @@ import uuid
 import requests
 import streamlit as st
 
-from .config import get_config
+from streamlit_ui.config import get_config
 
 
 class PatternEngineAPIClient:
